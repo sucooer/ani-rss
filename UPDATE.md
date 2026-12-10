@@ -1,3 +1,6 @@
+- feat: 美化代理测试页面
+- feat: 增加JVM信息
+- feat: 美化弹窗
 - refactor: 页面优化
 - build: 更新依赖
 - feat: 增加修改默认登录信息提示

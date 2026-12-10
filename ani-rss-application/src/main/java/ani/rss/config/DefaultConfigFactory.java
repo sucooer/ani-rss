@@ -3,6 +3,7 @@ package ani.rss.config;
 import ani.rss.commons.FileUtils;
 import ani.rss.entity.Config;
 import ani.rss.entity.Login;
+import ani.rss.entity.Theme;
 import ani.rss.enums.AniSortTypeEnum;
 import ani.rss.enums.BgmTokenTypeEnum;
 import ani.rss.enums.OffsetTypeEnum;
@@ -148,7 +149,7 @@ public class DefaultConfigFactory {
                 .setSeedingTimeLimit(-2)
                 .setInactiveSeedingTimeLimit(-2)
                 .setSkip5(true)
-                .setStandbyRss(false)
+                .setStandbyRss(true)
                 .setCoexist(false)
                 .setLogsMax(128)
                 .setDebug(false)
@@ -197,6 +198,8 @@ public class DefaultConfigFactory {
                 .setAutoUpdate(false)
                 .setVersion("")
                 .setBgmImageSize("medium")
+                // 默认主题不加载外部 CSS
+                .setTheme(new Theme("默认", "", "", List.of()))
                 .setCustomCss("")
                 .setCustomJs("")
                 .setCustomEpisode(false)
