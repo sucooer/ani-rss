@@ -251,7 +251,22 @@ public class ScrapeService {
         }
     }
 
+    /**
+     * 是否刮削图片
+     * <p>
+     * 仅明确关闭时才跳过图片；旧配置缺失该字段（null）时保持原行为，继续下载图片。
+     *
+     * @return 是否刮削图片
+     */
+    boolean scrapeImageEnabled() {
+        return !Boolean.FALSE.equals(CONFIG.getScrapeImage());
+    }
+
     public void saveTmdbImages(Tmdb tmdb, String outputPath, Boolean force) {
+        if (!scrapeImageEnabled()) {
+            // 未开启刮削图片，不请求 TMDB 图片列表
+            return;
+        }
         String posterPath = tmdb.getPosterPath();
         String fanartPath = tmdb.getBackdropPath();
 
@@ -312,6 +327,10 @@ public class ScrapeService {
      * @param force    强制
      */
     public void saveImages(String tmdbPath, File saveFile, Boolean force) {
+        if (!scrapeImageEnabled()) {
+            // 未开启刮削图片，已有图片文件也不做任何改动
+            return;
+        }
         if (StrUtil.isBlank(tmdbPath)) {
             return;
         }

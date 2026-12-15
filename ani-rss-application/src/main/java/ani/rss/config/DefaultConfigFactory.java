@@ -228,6 +228,8 @@ public class DefaultConfigFactory {
                 .setTmdbIdPlexMode(false)
                 .setProxyList(proxyList)
                 .setScrape(false)
+                .setScrapeImage(true)
+                .setScrapeImageOnlyMainFanart(false)
                 .setFollowDay(14)
                 .setBangumiIniEnabled(false)
                 .setMaxFileNameLength(0)
