@@ -9,6 +9,7 @@ export let configData = {
     "downloadToolHost": "",
     "downloadToolUsername": "",
     "downloadToolPassword": "",
+    "downloadPluginParams": {},
     "qbUseDownloadPath": false,
     "ratioLimit": -2,
     "seedingTimeLimit": -2,
@@ -42,6 +43,7 @@ export let configData = {
     "proxyPort": 8080,
     "proxyUsername": "",
     "proxyPassword": "",
+    "proxyType": "HTTP",
     "downloadCount": 0,
     "login": {
         "username": "admin",

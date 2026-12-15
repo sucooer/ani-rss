@@ -15,7 +15,8 @@
             <span class="connection-status-dot"/>
             {{ connectionTestStatus === 'success' ? '已连通' : '连接失败' }}
           </span>
-          <el-button class="download-test-btn" @click="downloadLoginTest" :loading="downloadLoginTestLoading" icon="Odometer">
+          <el-button class="download-test-btn" @click="downloadLoginTest" :loading="downloadLoginTestLoading"
+                     icon="Odometer">
             测试连接
           </el-button>
         </div>
@@ -30,7 +31,10 @@
             :class="{ 'is-active': props.config.downloadToolType === tool.value }"
             @click="selectDownloadTool(tool.value)">
           <div class="tool-card-top">
-            <span class="tool-card-name">{{ tool.label }}</span>
+            <span class="tool-card-title-group">
+              <span class="tool-card-name">{{ tool.label }}</span>
+              <span v-if="tool.plugin" class="tool-card-plugin-tag">插件</span>
+            </span>
             <span v-if="props.config.downloadToolType === tool.value" class="tool-card-check">
               <el-icon><Check/></el-icon>
             </span>
@@ -40,6 +44,78 @@
       </div>
 
       <div
+          v-if="usePluginDynamicFields"
+          class="connection-grid"
+          :class="{ 'is-three-fields': currentPluginFields.length === 3 && !currentPluginFields.some(f => f.type === 'textarea') }">
+        <div
+            v-for="field in currentPluginFields"
+            :key="field.key"
+            class="connection-field"
+            :class="{ 'connection-field-span-2': field.type === 'textarea' || field.span === 2 }">
+          <label class="connection-field-label">
+            <span>{{ field.label || field.key }}</span>
+            <span v-if="field.required" class="field-required">*</span>
+          </label>
+          <div v-if="field.type === 'switch'" class="plugin-switch-wrap">
+            <el-switch v-model="downloadPluginParams[field.key]"/>
+          </div>
+          <el-input-number
+              v-else-if="field.type === 'number'"
+              v-model="downloadPluginParams[field.key]"
+              :min="field.min"
+              :max="field.max"
+              class="full-width"/>
+          <el-select
+              v-else-if="field.type === 'select'"
+              v-model="downloadPluginParams[field.key]"
+              :placeholder="field.placeholder || '请选择'"
+              class="full-width">
+            <el-option
+                v-for="opt in normalizeOptions(field.options)"
+                :key="opt.value"
+                :label="opt.label"
+                :value="opt.value"/>
+          </el-select>
+          <el-input
+              v-else-if="field.type === 'textarea'"
+              v-model="downloadPluginParams[field.key]"
+              type="textarea"
+              :autosize="{ minRows: 2, maxRows: 6 }"
+              :placeholder="field.placeholder || ''"/>
+          <el-input
+              v-else-if="field.type === 'password'"
+              v-model.trim="downloadPluginParams[field.key]"
+              show-password
+              autocomplete="new-password"
+              :placeholder="field.placeholder || ''">
+            <template #prefix>
+              <el-icon class="el-input__icon">
+                <Key/>
+              </el-icon>
+            </template>
+          </el-input>
+          <el-input
+              v-else
+              v-model.trim="downloadPluginParams[field.key]"
+              autocomplete="new-password"
+              :placeholder="field.placeholder || ''">
+            <template v-if="/(host|url)$/i.test(field.key || '')" #prefix>
+              <el-icon class="el-input__icon">
+                <Link/>
+              </el-icon>
+            </template>
+            <template v-else-if="/(username|user)$/i.test(field.key || '')" #prefix>
+              <el-icon class="el-input__icon">
+                <User/>
+              </el-icon>
+            </template>
+          </el-input>
+          <div v-if="field.desc" class="plugin-field-desc">{{ field.desc }}</div>
+        </div>
+      </div>
+
+      <div
+          v-else
           class="connection-grid"
           :class="{ 'is-three-fields': props.config.downloadToolType !== 'qBittorrent' && props.config.downloadToolType !== 'Aria2' }">
         <div class="connection-field connection-field-host">
@@ -101,10 +177,12 @@
             </el-input>
           </div>
           <div class="connection-field">
-            <label class="connection-field-label">密码</label>
+            <label class="connection-field-label">
+              {{ props.config.downloadToolType === 'Transmission' ? '密码' : '密码 / Token' }}
+            </label>
             <el-input
                 v-model.trim="props.config.downloadToolPassword"
-                placeholder="password"
+                :placeholder="props.config.downloadToolType === 'Transmission' ? 'password' : '密码或 API Token'"
                 show-password
                 autocomplete="new-password">
               <template #prefix>
@@ -144,7 +222,9 @@
               class="mono-input"
               placeholder="/Media/番剧/${letter}/${title}/Season ${season}">
             <template #prefix>
-              <el-icon class="el-input__icon"><FolderOpened/></el-icon>
+              <el-icon class="el-input__icon">
+                <FolderOpened/>
+              </el-icon>
             </template>
           </el-input>
           <el-alert
@@ -163,7 +243,9 @@
               class="mono-input"
               placeholder="/Media/动画电影/${letter}/${title}">
             <template #prefix>
-              <el-icon class="el-input__icon"><FolderOpened/></el-icon>
+              <el-icon class="el-input__icon">
+                <FolderOpened/>
+              </el-icon>
             </template>
           </el-input>
           <el-alert
@@ -181,7 +263,8 @@
           <div>
             <div class="toggle-card-title">自动删除已完成任务</div>
             <p class="settings-help-text">
-              自动清理已完成的任务；若同时开启 <strong>备用RSS</strong>，将自动删除对应洗版视频以完成 <strong>主RSS</strong> 替换。
+              自动清理已完成的任务；若同时开启 <strong>备用RSS</strong>，将自动删除对应洗版视频以完成
+              <strong>主RSS</strong> 替换。
             </p>
           </div>
           <el-switch v-model:model-value="props.config.delete"/>
@@ -194,7 +277,8 @@
                   :disabled="!props.config.delete"
                   label="等待做种完毕"/>
             </label>
-            <label class="option-chip" :class="{ 'is-checked': props.config.deleteStandbyRSSOnly && props.config.delete }">
+            <label class="option-chip"
+                   :class="{ 'is-checked': props.config.deleteStandbyRSSOnly && props.config.delete }">
               <el-checkbox
                   v-model:model-value="props.config.deleteStandbyRSSOnly"
                   :disabled="!props.config.delete"
@@ -299,14 +383,15 @@
 </template>
 
 <script setup>
-import SettingsItem from "@/view/custom/SettingsItem.vue";
-import {ref} from "vue";
+import {computed, onMounted, ref, watch} from "vue";
 import {ElMessage} from "element-plus";
 import {Check, FolderOpened, Key, Link, User} from "@element-plus/icons-vue";
 import qBittorrentView from "@/view/config/download/qBittorrentView.vue";
 import PrioKeysView from "@/view/config/PrioKeysView.vue";
 import CustomTagsView from "@/view/config/CustomTagsView.vue";
 import * as http from "@/js/http.js";
+
+const props = defineProps(['config'])
 
 const offlineList = ref([
   {
@@ -335,11 +420,109 @@ const offlineList = ref([
   }
 ])
 
-const downloadTools = [
-  {label: 'qBittorrent', value: 'qBittorrent', desc: '推荐 · ApiKey 鉴权'},
-  {label: 'Transmission', value: 'Transmission', desc: '轻量 · 账号密码鉴权'},
-  {label: 'Aria2', value: 'Aria2', desc: '通用 · RPC 密钥鉴权'}
-]
+const builtInToolMeta = {
+  qBittorrent: {label: 'qBittorrent', desc: '推荐 · ApiKey 鉴权'},
+  Transmission: {label: 'Transmission', desc: '轻量 · 账号密码鉴权'},
+  Aria2: {label: 'Aria2', desc: '通用 · RPC 密钥鉴权'}
+}
+
+const downloadPluginMap = ref({})
+
+// 构造下载器卡片项，内置下载器展示预设说明，外部插件自动标注“插件”徽标
+const buildDownloadTool = name => {
+  const meta = builtInToolMeta[name]
+  if (meta) {
+    return {label: meta.label, value: name, desc: meta.desc, plugin: false}
+  }
+  const pluginMeta = downloadPluginMap.value[name]
+  return {
+    label: pluginMeta?.name || name,
+    value: name,
+    desc: pluginMeta?.description || '扩展插件 · 自定义参数',
+    plugin: true
+  }
+}
+
+const downloadToolNames = ref(Object.keys(builtInToolMeta))
+const downloadTools = computed(() => downloadToolNames.value.map(buildDownloadTool))
+
+const currentDownloadPlugin = computed(() => {
+  const type = props.config?.downloadToolType
+  if (!type || builtInToolMeta[type]) {
+    return null
+  }
+  return downloadPluginMap.value[type] || null
+})
+
+const currentPluginFields = computed(() => {
+  const fields = currentDownloadPlugin.value?.params?.fields
+  return Array.isArray(fields) ? fields : []
+})
+
+// 外部下载插件声明了 params.fields 时，使用自定义动态参数表单写入 downloadPluginParams
+const usePluginDynamicFields = computed(() =>
+    Boolean(currentDownloadPlugin.value) && currentPluginFields.value.length > 0
+)
+
+const downloadPluginParams = computed(() => {
+  if (!props.config.downloadPluginParams || typeof props.config.downloadPluginParams !== 'object') {
+    props.config.downloadPluginParams = {}
+  }
+  return props.config.downloadPluginParams
+})
+
+const normalizeOptions = options => {
+  if (!Array.isArray(options)) {
+    return []
+  }
+  return options.map(opt => {
+    if (typeof opt === 'object' && opt !== null) {
+      return {label: opt.label ?? String(opt.value ?? ''), value: opt.value}
+    }
+    return {label: String(opt), value: opt}
+  })
+}
+
+watch(
+    () => [props.config?.downloadToolType, currentPluginFields.value],
+    () => {
+      if (!usePluginDynamicFields.value) {
+        return
+      }
+      const params = downloadPluginParams.value
+      for (const field of currentPluginFields.value) {
+        if (field.key && params[field.key] === undefined && field.default !== undefined) {
+          params[field.key] = field.default
+        }
+      }
+    },
+    {immediate: true}
+)
+
+onMounted(() => {
+  http.downloadTools()
+      .then(res => {
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          downloadToolNames.value = res.data
+        }
+      })
+      .catch(() => {
+      })
+  http.downloadPlugins()
+      .then(res => {
+        if (Array.isArray(res.data)) {
+          const map = {}
+          for (const plugin of res.data) {
+            if (plugin?.id) {
+              map[plugin.id] = plugin
+            }
+          }
+          downloadPluginMap.value = map
+        }
+      })
+      .catch(() => {
+      })
+})
 
 const downloadLoginTestLoading = ref(false)
 const connectionTestStatus = ref('')
@@ -370,8 +553,6 @@ let testPathTemplate = (path) => {
 }
 
 let activeName = ref([])
-
-let props = defineProps(['config'])
 </script>
 
 <style scoped>
@@ -563,7 +744,7 @@ let props = defineProps(['config'])
 
 .tool-selector {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 10px;
   margin-bottom: 16px;
 }
@@ -589,9 +770,8 @@ let props = defineProps(['config'])
 
 .tool-card.is-active {
   border-color: color-mix(in srgb, var(--el-color-primary) 42%, transparent);
-  background:
-      radial-gradient(200px circle at 100% 0%, color-mix(in srgb, var(--el-color-primary) 16%, transparent), transparent 72%),
-      color-mix(in srgb, var(--el-color-primary) 8%, transparent);
+  background: radial-gradient(200px circle at 100% 0%, color-mix(in srgb, var(--el-color-primary) 16%, transparent), transparent 72%),
+  color-mix(in srgb, var(--el-color-primary) 8%, transparent);
 }
 
 .tool-card-top {
@@ -600,6 +780,27 @@ let props = defineProps(['config'])
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.tool-card-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tool-card-plugin-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 17px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--el-color-primary) 26%, transparent);
+  flex-shrink: 0;
 }
 
 .tool-card-name {
@@ -625,14 +826,39 @@ let props = defineProps(['config'])
 }
 
 .tool-card-desc {
+  max-width: 100%;
   font-size: 11px;
   color: var(--el-text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .connection-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 16px;
+}
+
+.connection-field-span-2 {
+  grid-column: 1 / -1;
+}
+
+.field-required {
+  margin-left: 3px;
+  color: var(--el-color-danger);
+}
+
+.plugin-switch-wrap {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.plugin-field-desc {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--el-text-color-secondary);
 }
 
 .connection-grid.is-three-fields .connection-field-host {

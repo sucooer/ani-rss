@@ -16,11 +16,9 @@ import cn.hutool.system.OsInfo;
 import cn.hutool.system.SystemUtil;
 
 import java.io.File;
+import java.net.Proxy;
 import java.security.SecureRandom;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * 全局配置默认值工厂，提供首次启动及加载配置前的初始化基准。
@@ -117,7 +115,7 @@ public class DefaultConfigFactory {
                 telegram.org
                 """;
         return config.setRssSleepMinutes(15)
-                .setMikanHost("https://mikanani.me")
+                .setMikanHost(AniRssProperties.current().getSources().getMikan().normalizedHost())
                 .setTmdbApi("https://api.themoviedb.org")
                 .setTmdbApiKey("")
                 .setTmdbImage("https://image.tmdb.org")
@@ -143,6 +141,7 @@ public class DefaultConfigFactory {
                 .setDownloadRetry(3)
                 .setDownloadToolUsername(downloadToolUsername)
                 .setDownloadToolPassword(downloadToolPassword)
+                .setDownloadPluginParams(new LinkedHashMap<>())
                 .setQbUseDownloadPath(false)
                 .setQbContentLayout("Original")
                 .setRatioLimit(-2)
@@ -159,6 +158,7 @@ public class DefaultConfigFactory {
                 .setProxyPort(8080)
                 .setProxyUsername("")
                 .setProxyPassword("")
+                .setProxyType(Proxy.Type.HTTP)
                 .setDownloadCount(0)
                 // 默认登录信息与检测方法共用常量，密码保存 MD5 摘要。
                 .setLogin(

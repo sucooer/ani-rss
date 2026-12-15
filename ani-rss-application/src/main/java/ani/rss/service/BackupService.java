@@ -35,17 +35,12 @@ public class BackupService {
      * 备份
      */
     public synchronized void backup() {
-        Boolean configBackup = CONFIG.getConfigBackup();
-        if (!configBackup) {
-            return;
-        }
-
         clearBackup();
 
         File configDir = ConfigUtil.getConfigDir();
         File backupDir = new File(configDir, "backup");
 
-        String date = DateUtil.format(new Date(), DatePattern.NORM_DATE_PATTERN);
+        String date = DateUtil.format(new Date(), DatePattern.PURE_DATETIME_PATTERN);
         File backupFile = new File(backupDir, date + ".zip");
 
         if (backupFile.exists()) {
@@ -76,7 +71,7 @@ public class BackupService {
 
         File configDir = ConfigUtil.getConfigDir();
         List<File> backupFiles = Stream.of(
-                        "files", "torrents",
+                        "files", "torrents", "plugins",
                         AniUtil.FILE_NAME, ConfigUtil.FILE_NAME
                 )
                 .map(s -> new File(configDir, s))
@@ -128,7 +123,7 @@ public class BackupService {
             }
             String mainName = FileUtil.mainName(file);
             try {
-                long time = DateUtil.parse(mainName, DatePattern.NORM_DATE_PATTERN).getTime();
+                long time = DateUtil.parse(mainName).getTime();
                 if (time > expirationTime) {
                     continue;
                 }
