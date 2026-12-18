@@ -195,7 +195,6 @@ public class DefaultConfigFactory {
                 .setVerifyLoginIp(false)
                 .setAutoTrackersUpdate(false)
                 .setTrackersUpdateUrls("https://cf.trackerslist.com/best.txt")
-                .setAutoUpdate(false)
                 .setVersion("")
                 .setBgmImageSize("medium")
                 // 默认主题不加载外部 CSS
@@ -232,7 +231,7 @@ public class DefaultConfigFactory {
                 .setScrapeImageOnlyMainFanart(false)
                 .setFollowDay(14)
                 .setBangumiIniEnabled(false)
-                .setMaxFileNameLength(0)
+                .setMaxFileNameBytes(240)
                 .setLimitLoginAttempts(true)
                 .setReverseProxyTrustIpList(List.of("127.0.0.1"))
                 .setReverseProxyTrustIpListEnabled(false)

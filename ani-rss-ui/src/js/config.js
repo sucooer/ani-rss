@@ -85,7 +85,6 @@ export let configData = {
     "autoTrackersUpdate": false,
     "trackersUpdateUrls": "https://cf.trackerslist.com/best.txt",
     "notificationTemplate": "",
-    "autoUpdate": false,
     "version": "3.1.69",
     "bgmImageSize": "medium",
     "customCss": "",
@@ -123,7 +122,7 @@ export let configData = {
     "scrape": false,
     "followDay": 14,
     "bangumiIniEnabled": false,
-    "maxFileNameLength": 0,
+    "maxFileNameBytes": 240,
     "limitLoginAttempts": true,
     "gitInfo": {
         "branch": "",
