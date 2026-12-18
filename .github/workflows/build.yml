@@ -1,9 +1,63 @@
 name: build
 
 on:
+  push:
+    branches: [main]
+    paths: [pom.xml]
   workflow_dispatch:
+
+concurrency:
+  group: build-release
+  cancel-in-progress: false
+
 jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.check.outputs.should_release }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          parse_version() {
+            python3 -c "import sys,xml.etree.ElementTree as ET; ns={'m':'http://maven.apache.org/POM/4.0.0'}; print(ET.parse(sys.argv[1]).getroot().find('m:version',ns).text.strip())" "$1"
+          }
+          cur=$(parse_version pom.xml)
+          echo "version=$cur" >> "$GITHUB_OUTPUT"
+          should=true
+          if [ "$EVENT_NAME" = "push" ]; then
+            if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+              echo "before 为空/全零，保守跳过自动正式版"
+              should=false
+            else
+              git show "$BEFORE_SHA:pom.xml" > /tmp/pom-before.xml
+              old=$(parse_version /tmp/pom-before.xml)
+              echo "版本号: $old -> $cur"
+              if [ "$cur" = "$old" ]; then
+                echo "版本号未变化，跳过正式版"
+                should=false
+              fi
+            fi
+          fi
+          case "$cur" in
+            *SNAPSHOT*) echo "SNAPSHOT 版本，跳过正式版"; should=false ;;
+          esac
+          if [ "$should" = "true" ] && gh release view "v$cur" >/dev/null 2>&1; then
+            echo "Release v$cur 已存在，跳过避免重复发布"
+            should=false
+          fi
+          echo "should_release=$should" >> "$GITHUB_OUTPUT"
+          echo "should_release=$should version=$cur"
   build:
+    needs: check-version
+    if: needs.check-version.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
