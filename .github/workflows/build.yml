@@ -49,7 +49,7 @@ jobs:
           case "$cur" in
             *SNAPSHOT*) echo "SNAPSHOT 版本，跳过正式版"; should=false ;;
           esac
-          if [ "$should" = "true" ] && gh release view "v$cur" >/dev/null 2>&1; then
+          if [ "$should" = "true" ] && [ "$EVENT_NAME" = "push" ] && gh release view "v$cur" >/dev/null 2>&1; then
             echo "Release v$cur 已存在，跳过避免重复发布"
             should=false
           fi
