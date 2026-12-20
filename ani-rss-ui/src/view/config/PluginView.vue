@@ -46,6 +46,12 @@
           </el-button>
         </UploadView>
         <el-button
+            :disabled="updatingAll"
+            icon="Link"
+            @click="openSourceDialog">
+          插件源
+        </el-button>
+        <el-button
             :loading="loading"
             :disabled="updatingAll"
             icon="Refresh"
@@ -206,6 +212,39 @@
         </div>
       </article>
     </div>
+
+    <el-dialog
+        v-model="sourceDialogVisible"
+        title="插件源"
+        width="min(560px, 92vw)"
+        append-to-body>
+      <p class="source-dialog-desc">
+        官方插件源始终启用。在此添加第三方插件源（plugins.json 地址），保存后将与官方源合并展示，同 id 插件以官方源为准。
+      </p>
+      <div class="source-list">
+        <div class="source-row is-official">
+          <span class="source-url">官方源（内置）</span>
+          <span class="status-badge is-installed">始终启用</span>
+        </div>
+        <div v-for="(url, index) in pluginSources" :key="url" class="source-row">
+          <span class="source-url" :title="url">{{ url }}</span>
+          <el-button size="small" text type="danger" @click="removeSource(index)">删除</el-button>
+        </div>
+        <el-empty v-if="pluginSources.length === 0" description="暂无自定义插件源" :image-size="60"/>
+      </div>
+      <div class="source-add-row">
+        <el-input
+            v-model.trim="newSourceUrl"
+            clearable
+            placeholder="https://example.com/plugins.json"
+            @keyup.enter="addSource"/>
+        <el-button type="primary" :disabled="!newSourceUrl" @click="addSource">添加</el-button>
+      </div>
+      <template #footer>
+        <el-button @click="sourceDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="savingSources" @click="saveSources">保存并刷新</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -234,6 +273,55 @@ watch(sortMode, val => {
   } catch (_) {
   }
 })
+
+const sourceDialogVisible = ref(false)
+const savingSources = ref(false)
+const pluginSources = ref([])
+const newSourceUrl = ref('')
+
+const openSourceDialog = () => {
+  http.config()
+      .then(res => {
+        const list = res.data?.pluginSources
+        pluginSources.value = Array.isArray(list) ? [...list] : []
+        newSourceUrl.value = ''
+        sourceDialogVisible.value = true
+      })
+}
+
+const addSource = () => {
+  const url = newSourceUrl.value.trim()
+  if (!url) {
+    return
+  }
+  if (!/^https?:\/\//i.test(url)) {
+    ElMessage.warning('插件源地址需以 http:// 或 https:// 开头')
+    return
+  }
+  if (pluginSources.value.includes(url)) {
+    ElMessage.warning('该插件源已存在')
+    return
+  }
+  pluginSources.value.push(url)
+  newSourceUrl.value = ''
+}
+
+const removeSource = index => {
+  pluginSources.value.splice(index, 1)
+}
+
+const saveSources = () => {
+  savingSources.value = true
+  http.setConfig({pluginSources: pluginSources.value})
+      .then(() => {
+        ElMessage.success('插件源已保存')
+        sourceDialogVisible.value = false
+        loadPlugins(true)
+      })
+      .finally(() => {
+        savingSources.value = false
+      })
+}
 
 const currentAniVersion = ref('')
 const sourceTags = ref([])
@@ -930,5 +1018,43 @@ onMounted(() => {
 
 .plugin-empty {
   padding: 24px 0;
+}
+
+.source-dialog-desc {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.6;
+}
+
+.source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.source-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--el-fill-color-light);
+}
+
+.source-url {
+  font-size: 13px;
+  color: var(--el-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-add-row {
+  display: flex;
+  gap: 8px;
 }
 </style>

@@ -566,7 +566,7 @@ public class PluginService {
     }
 
     /**
-     * 拉取远程插件源索引，非强制刷新时优先复用一天内的本地缓存
+     * 拉取远程插件源索引（官方源 + 用户自定义源合并），非强制刷新时优先复用一天内的本地缓存
      */
     private PluginSource fetchRemoteSource(boolean refresh) {
         File configDir = ConfigUtil.getConfigDir();
@@ -580,20 +580,65 @@ public class PluginService {
             refresh = true;
         }
 
-        if (refresh) {
-            String pluginsSource = aniRssProperties.getPluginsSource();
-            log.info("plugins-source: {}", pluginsSource);
-            PluginSource source = HttpReq.get(pluginsSource)
-                    .thenFunction(res -> {
-                        HttpReq.assertStatus(res);
-                        return GsonStatic.fromJson(res.body(), PluginSource.class);
-                    });
-            Assert.notNull(source, "插件源数据为空");
-            JsonWriter.getInstance(cacheFile).writer(source);
-            return source;
+        if (!refresh) {
+            return JsonReader.getInstance(cacheFile).toObject(PluginSource.class);
         }
 
-        return JsonReader.getInstance(cacheFile).toObject(PluginSource.class);
+        // 官方源在前，用户自定义源在后；合并时同 id 插件官方优先
+        List<String> sourceUrls = new ArrayList<>();
+        sourceUrls.add(aniRssProperties.getPluginsSource());
+        for (String url : CollUtil.emptyIfNull(ConfigUtil.CONFIG.getPluginSources())) {
+            String trimmed = StrUtil.trim(url);
+            if (StrUtil.isNotBlank(trimmed) && !sourceUrls.contains(trimmed)) {
+                sourceUrls.add(trimmed);
+            }
+        }
+
+        List<String> tags = new ArrayList<>();
+        List<PluginInfo> plugins = new ArrayList<>();
+        Set<String> seenIds = new HashSet<>();
+        int successCount = 0;
+        for (String sourceUrl : sourceUrls) {
+            try {
+                log.info("plugins-source: {}", sourceUrl);
+                PluginSource source = HttpReq.get(sourceUrl)
+                        .thenFunction(res -> {
+                            HttpReq.assertStatus(res);
+                            return GsonStatic.fromJson(res.body(), PluginSource.class);
+                        });
+                Assert.notNull(source, "插件源数据为空");
+                successCount++;
+                for (String tag : CollUtil.emptyIfNull(source.getTags())) {
+                    if (StrUtil.isNotBlank(tag) && !tags.contains(tag)) {
+                        tags.add(tag);
+                    }
+                }
+                for (PluginInfo plugin : CollUtil.emptyIfNull(source.getPlugins())) {
+                    String key = StrUtil.blankToDefault(plugin.getId(), plugin.getFilename());
+                    if (StrUtil.isNotBlank(key) && !seenIds.add(key)) {
+                        continue;
+                    }
+                    plugins.add(plugin);
+                }
+            } catch (Exception e) {
+                // 单个插件源失败不影响其他源
+                log.warn("插件源拉取失败 {}: {}", sourceUrl, e.getMessage());
+            }
+        }
+
+        if (successCount == 0) {
+            if (cacheFile.exists()) {
+                log.warn("所有插件源拉取失败，使用本地缓存");
+                return JsonReader.getInstance(cacheFile).toObject(PluginSource.class);
+            }
+            throw new IllegalStateException("插件源拉取失败，请检查网络或插件源地址");
+        }
+
+        PluginSource merged = new PluginSource()
+                .setTags(tags)
+                .setPlugins(plugins);
+        JsonWriter.getInstance(cacheFile).writer(merged);
+        return merged;
     }
 
     /**

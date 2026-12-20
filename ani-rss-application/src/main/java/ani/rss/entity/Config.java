@@ -683,6 +683,12 @@ public class Config implements Serializable {
     @Schema(description = "仅刮削主背景图")
     private Boolean scrapeImageOnlyMainFanart;
 
+    /**
+     * 用户自定义插件源列表（plugins.json 地址，官方源之外追加）
+     */
+    @Schema(description = "自定义插件源列表")
+    private List<String> pluginSources;
+
     @Schema(description = "追更天数")
     private Integer followDay;
 

@@ -229,6 +229,7 @@ public class DefaultConfigFactory {
                 .setScrape(false)
                 .setScrapeImage(true)
                 .setScrapeImageOnlyMainFanart(false)
+                .setPluginSources(new ArrayList<>())
                 .setFollowDay(14)
                 .setBangumiIniEnabled(false)
                 .setMaxFileNameBytes(240)
