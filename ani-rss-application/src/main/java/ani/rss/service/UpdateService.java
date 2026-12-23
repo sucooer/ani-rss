@@ -50,7 +50,7 @@ public class UpdateService {
         boolean submitted = false;
         try {
             UpdateInfo updateInfo = checkUpdate();
-            if (!Boolean.TRUE.equals(updateInfo.getUpdate())) {
+            if (!updateInfo.getUpdate()) {
                 return StartResult.NO_UPDATE;
             }
             String version = updateInfo.getLatest();

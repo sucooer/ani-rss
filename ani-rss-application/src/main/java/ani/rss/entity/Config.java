@@ -1,5 +1,6 @@
 package ani.rss.entity;
 
+import ani.rss.entity.plugin.CustomPluginSource;
 import ani.rss.enums.AniSortTypeEnum;
 import ani.rss.enums.BgmTokenTypeEnum;
 import ani.rss.enums.OffsetTypeEnum;
@@ -683,12 +684,6 @@ public class Config implements Serializable {
     @Schema(description = "仅刮削主背景图")
     private Boolean scrapeImageOnlyMainFanart;
 
-    /**
-     * 用户自定义插件源列表（plugins.json 地址，官方源之外追加）
-     */
-    @Schema(description = "自定义插件源列表")
-    private List<String> pluginSources;
-
     @Schema(description = "追更天数")
     private Integer followDay;
 
@@ -733,4 +728,10 @@ public class Config implements Serializable {
 
     @Schema(description = "tokenId")
     private String tokenId;
+
+    /**
+     * 第三方插件源列表
+     */
+    @Schema(description = "第三方插件源列表")
+    private List<CustomPluginSource> customPluginSources;
 }
